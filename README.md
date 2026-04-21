@@ -10,7 +10,7 @@ Finnian O'connor
 
 Winnie Lewis - s3884606
 
-## Steps
+## Set up instructions
 Step 1 — Log into AWS Academy
 
     Open your AWS Academy course and click Start Lab

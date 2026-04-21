@@ -23,11 +23,9 @@ npm install
 
 ln -s /home/ec2-user/app/resources/2026a2_songs.json /home/ec2-user/app/2026a2_songs.json
 
-sed -i "s/your-music-app-bucket/${S3_BUCKET}/g" database/uploadImages.js
+sed -i "s/BUCKET_NAME_PLACEHOLDER/${S3_BUCKET}/g" database/uploadImages.js
 
-node database/createLoginTable.js
-node database/createMusicTable.js
-node database/loadMusicData.js
-node database/uploadImages.js
+
+node database/setup.js
 
 echo "=== Setup complete: $(date) ==="

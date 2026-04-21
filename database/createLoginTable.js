@@ -2,28 +2,15 @@
  * createLoginTable.js
  *
  * Creates the "login" table in DynamoDB and populates it with 10 seed users.
- *
- * Key schema decision:
- *   - Partition key: email  (String) — each email is globally unique, so it
- *     makes a natural partition key. There is no meaningful sort key for a
- *     flat user record, so we use a simple key (PK only).
- *
- * Run: node createLoginTable.js
+ * 
  */
 
 const { DynamoDBClient, CreateTableCommand, PutItemCommand } = require("@aws-sdk/client-dynamodb");
-
-// ---------------------------------------------------------------------------
-// Configuration – adjust region to match your AWS Academy lab
-// ---------------------------------------------------------------------------
 const client = new DynamoDBClient({ region: "us-east-1" });
 
 const TABLE_NAME = "login";
 
 // The 10 seed users described in the assignment spec.
-// Replace the "s3######" prefix with your actual RMIT student ID digits.
-// NOTE: Plain-text passwords are only acceptable here because this is a
-//       toy assignment. Never do this in a real application.
 const SEED_USERS = [
   { email: "s3123450@student.rmit.edu.au", user_name: "WinnieLewis0", password: "012345" },
   { email: "s3123451@student.rmit.edu.au", user_name: "WinnieLewis1", password: "123456" },
