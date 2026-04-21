@@ -23,6 +23,7 @@ Step 1 — Log into AWS Academy
 
 Step 2 — Create the S3 Bucket
 
+As per the Canvas discussion page, manually creating these resources is allowed.
 This bucket stores the artist images used by the application.
 
     In the console search bar, type S3 and open the service
@@ -42,7 +43,6 @@ This bucket stores the artist images used by the application.
     Click Create bucket
 
 Step 3.1 — Create the DynamoDB Tables
-login table
 
     In the console search bar, type DynamoDB and open the service
 
