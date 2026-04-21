@@ -41,9 +41,9 @@ const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
 const s3 = new S3Client({ region: "us-east-1" });
 
 // ── CHANGE THIS to your actual S3 bucket name ────────────────────────────────
-const BUCKET_NAME = "your-music-app-bucket";
+const BUCKET_NAME = "rmit-music-app-bucket";
 
-const songs = require(path.join(__dirname, "..", "2026a2_songs.json")).songs;
+const songs = require(path.join(__dirname, "..", "resources", "2026a2_songs.json")).songs;
 
 // ---------------------------------------------------------------------------
 // Build a unique map: S3 key -> download URL
