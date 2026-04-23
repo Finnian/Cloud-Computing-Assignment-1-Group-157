@@ -1,19 +1,9 @@
-/**
- * helper/index.js  –  Master setup script
- *
- * Runs all four setup steps in sequence:
- *   1. Create the login table
- *   2. Create the music table (with GSI + LSI)
- *   3. Load music data from JSON
- *   4. Upload artist images to S3
- *
- * Usage:
- *   node helper/index.js
- *
- * Or run any individual step directly, e.g.:
- *   node helper/createLoginTable.js
- */
-
+/*
+  *
+  * This script runs all the individual setup steps in sequence.
+  * If any step fails, the process halts immediately to prevent cascading errors.
+  * 
+*/
 const { execSync } = require("child_process");
 const path = require("path");
 

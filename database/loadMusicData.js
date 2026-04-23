@@ -40,7 +40,7 @@ const client = new DynamoDBClient({ region: "us-east-1" });
 const TABLE_NAME = "music";
 
 // The JSON file sits one directory above this script (project root).
-const songs = require(path.join(__dirname, "..", "2026a2_songs.json")).songs;
+const songs = require(path.join(__dirname, "..", "resources", "2026a2_songs.json")).songs;
 
 /**
  * Attempt to write a song item.

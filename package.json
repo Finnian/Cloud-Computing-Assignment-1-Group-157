@@ -1,0 +1,18 @@
+{
+  "name": "music-app-helper",
+  "version": "1.0.0",
+  "description": "Database initialisation and S3 population scripts for the RMIT cloud assignment.",
+  "main": "index.js",
+  "scripts": {
+    "setup": "node helper/index.js",
+    "setup:login": "node helper/createLoginTable.js",
+    "setup:music-table": "node helper/createMusicTable.js",
+    "setup:music-data": "node helper/loadMusicData.js",
+    "setup:images": "node helper/uploadImages.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.0.0",
+    "@aws-sdk/client-s3": "^3.0.0",
+    "@aws-sdk/s3-request-presigner": "^3.0.0"
+  }
+}
