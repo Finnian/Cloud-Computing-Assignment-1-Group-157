@@ -6,7 +6,7 @@
  */
 
 const { DynamoDBClient, CreateTableCommand, PutItemCommand } = require("@aws-sdk/client-dynamodb");
-const client = new DynamoDBClient({ region: "us-east-1" });
+const client = new DynamoDBClient({ region: "us-east-1", endpoint: "http://localhost:8000" });
 
 const TABLE_NAME = "login";
 
@@ -31,8 +31,17 @@ async function createTable() {
   const command = new CreateTableCommand({
     TableName: TABLE_NAME,
     // The table uses a simple key: only a partition key (no sort key needed).
-    AttributeDefinitions: [{ AttributeName: "email", AttributeType: "S" }],
-    KeySchema: [{ AttributeName: "email", KeyType: "HASH" }],
+    AttributeDefinitions: [{ AttributeName: "email", AttributeType: "S" }, { AttributeName: "user_name", AttributeType: "S" }],
+    KeySchema: [{ AttributeName: "email", KeyType: "HASH"}],
+    GlobalSecondaryIndexes: [
+      {
+        IndexName: "username-index",
+        KeySchema: [
+          { AttributeName: "user_name", KeyType: "HASH" },
+        ],
+        Projection: { ProjectionType: "ALL" },
+      },
+    ],
     // PAY_PER_REQUEST is simplest for a toy app – no capacity planning needed.
     BillingMode: "PAY_PER_REQUEST",
   });
@@ -55,7 +64,7 @@ async function createTable() {
 // ---------------------------------------------------------------------------
 async function waitForTable() {
   const { DynamoDBClient, DescribeTableCommand } = require("@aws-sdk/client-dynamodb");
-  const describeClient = new DynamoDBClient({ region: "us-east-1" });
+  const describeClient = new DynamoDBClient({ region: "us-east-1", endpoint: "http://localhost:8000" });
 
   console.log("Waiting for table to become ACTIVE...");
   let status = "";

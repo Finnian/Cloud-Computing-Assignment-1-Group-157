@@ -58,7 +58,7 @@
 
 const { DynamoDBClient, CreateTableCommand, DescribeTableCommand } = require("@aws-sdk/client-dynamodb");
 
-const client = new DynamoDBClient({ region: "us-east-1" });
+const client = new DynamoDBClient({ region: "us-east-1", endpoint: "http://localhost:8000" });
 const TABLE_NAME = "music";
 
 async function createMusicTable() {

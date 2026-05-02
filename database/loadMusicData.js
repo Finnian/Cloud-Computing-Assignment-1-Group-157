@@ -36,7 +36,7 @@
 const path = require("path");
 const { DynamoDBClient, PutItemCommand } = require("@aws-sdk/client-dynamodb");
 
-const client = new DynamoDBClient({ region: "us-east-1" });
+const client = new DynamoDBClient({ region: "us-east-1", endpoint: "http://localhost:8000" });
 const TABLE_NAME = "music";
 
 // The JSON file sits one directory above this script (project root).
