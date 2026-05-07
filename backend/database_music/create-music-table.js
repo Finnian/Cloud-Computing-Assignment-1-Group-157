@@ -111,8 +111,8 @@ async function createMusicTable() {
         AttributeDefinitions: [
           { AttributeName: "title_key", AttributeType: "S" },
           { AttributeName: "year", AttributeType: "N" },
-          { AttributeName: "artist_key", AttributeType: "S" },
           { AttributeName: "album_key", AttributeType: "S" },
+          { AttributeName: "artist_key", AttributeType: "S" },
         ],
 
         KeySchema: [
@@ -121,14 +121,6 @@ async function createMusicTable() {
         ],
 
         LocalSecondaryIndexes: [
-          {
-            IndexName: "TitleArtistIndex",
-            KeySchema: [
-              { AttributeName: "title_key", KeyType: "HASH" },
-              { AttributeName: "artist_key", KeyType: "RANGE" },
-            ],
-            Projection: { ProjectionType: "ALL" },
-          },
           {
             IndexName: "TitleAlbumIndex",
             KeySchema: [
@@ -141,35 +133,18 @@ async function createMusicTable() {
 
         GlobalSecondaryIndexes: [
           {
-            IndexName: "ArtistTitleIndex",
-            KeySchema: [
-              { AttributeName: "artist_key", KeyType: "HASH" },
-              { AttributeName: "title_key", KeyType: "RANGE" },
-            ],
+            IndexName: "ArtistIndex",
+            KeySchema: [{ AttributeName: "artist_key", KeyType: "HASH" }],
             Projection: { ProjectionType: "ALL" },
           },
           {
-            IndexName: "ArtistYearIndex",
-            KeySchema: [
-              { AttributeName: "artist_key", KeyType: "HASH" },
-              { AttributeName: "year", KeyType: "RANGE" },
-            ],
+            IndexName: "AlbumIndex",
+            KeySchema: [{ AttributeName: "album_key", KeyType: "HASH" }],
             Projection: { ProjectionType: "ALL" },
           },
           {
-            IndexName: "ArtistAlbumIndex",
-            KeySchema: [
-              { AttributeName: "artist_key", KeyType: "HASH" },
-              { AttributeName: "album_key", KeyType: "RANGE" },
-            ],
-            Projection: { ProjectionType: "ALL" },
-          },
-          {
-            IndexName: "YearArtistIndex",
-            KeySchema: [
-              { AttributeName: "year", KeyType: "HASH" },
-              { AttributeName: "artist_key", KeyType: "RANGE" },
-            ],
+            IndexName: "YearIndex",
+            KeySchema: [{ AttributeName: "year", KeyType: "HASH" }],
             Projection: { ProjectionType: "ALL" },
           },
         ],

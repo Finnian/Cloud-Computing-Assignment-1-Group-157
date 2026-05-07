@@ -11,6 +11,7 @@ type Song = {
   year: number;
   artist_image_key?: string;
   image_url?: string;
+  image_available?: boolean;
 };
 
 const ROWS_PER_PAGE = 10;
@@ -144,6 +145,23 @@ export default function Home() {
     return Math.max(1, Math.ceil(items.length / ROWS_PER_PAGE));
   }
 
+  function renderImage(song: Song) {
+    if (!song.image_url || song.image_available === false) {
+      return <span className="text-xs text-white">No image</span>;
+    }
+
+    return (
+      <img
+        src={song.image_url}
+        alt={song.artist}
+        className="mx-auto h-16 w-16 rounded object-cover"
+        onError={(e) => {
+          e.currentTarget.style.display = "none";
+        }}
+      />
+    );
+  }
+
   const visibleSubscriptions = paginate(subscriptions, subscriptionPage);
   const visibleSearchResults = paginate(searchResults, queryPage);
 
@@ -151,12 +169,12 @@ export default function Home() {
     <main className="min-h-screen bg-[#111] p-6 text-black">
       <div className="mx-auto max-w-6xl border border-white bg-[#111] p-6">
         <div className="mb-4 bg-blue-300 p-4">
-          <div className="flex items-center justify-between bg-blue-100 px-8 py-3">
-            <p className="font-semibold text-black">{userName}</p>
+          <div className="relative flex items-center justify-center bg-blue-100 px-8 py-3">
+            <p className="text-center font-semibold text-black">{userName}</p>
 
             <button
               onClick={handleLogout}
-              className="rounded bg-blue-400 px-5 py-2 text-black hover:bg-blue-500"
+              className="absolute right-8 rounded bg-blue-400 px-5 py-2 text-black hover:bg-blue-500"
             >
               Logout
             </button>
@@ -195,15 +213,7 @@ export default function Home() {
                       <td className="border p-3">{song.album}</td>
                       <td className="border p-3">{song.artist}</td>
                       <td className="border p-3">{song.year}</td>
-                      <td className="border p-3">
-                        {song.image_url && (
-                          <img
-                            src={song.image_url}
-                            alt={song.artist}
-                            className="mx-auto h-12 w-12 object-cover"
-                          />
-                        )}
-                      </td>
+                      <td className="border p-3">{renderImage(song)}</td>
                       <td className="border p-3 text-center">
                         <button
                           onClick={() => handleRemove(song)}
@@ -316,15 +326,7 @@ export default function Home() {
                     <td className="border p-3">{song.album}</td>
                     <td className="border p-3">{song.artist}</td>
                     <td className="border p-3">{song.year}</td>
-                    <td className="border p-3">
-                      {song.image_url && (
-                        <img
-                          src={song.image_url}
-                          alt={song.artist}
-                          className="mx-auto h-12 w-12 object-cover"
-                        />
-                      )}
-                    </td>
+                    <td className="border p-3">{renderImage(song)}</td>
                     <td className="border p-3 text-center">
                       <button
                         onClick={() => handleSubscribe(song)}

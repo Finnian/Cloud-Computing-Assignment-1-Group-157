@@ -4,12 +4,23 @@ const {
   UpdateCommand,
   QueryCommand,
 } = require("@aws-sdk/lib-dynamodb");
+
+const { S3Client, HeadObjectCommand } = require("@aws-sdk/client-s3");
 const docClient = require("./dynamodbClient");
 
 const router = express.Router();
 
 const LOGIN_TABLE = "login";
 const MUSIC_TABLE = "music";
+
+const s3Client = new S3Client({
+  region: process.env.AWS_REGION,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+    sessionToken: process.env.AWS_SESSION_TOKEN,
+  },
+});
 
 function normalize(value) {
   return String(value || "")
@@ -18,19 +29,43 @@ function normalize(value) {
 }
 
 function buildImageUrl(key) {
-  if (!key) return "";
+  if (!key || !process.env.S3_BUCKET_NAME || !process.env.AWS_REGION) {
+    return "";
+  }
 
   return `https://${process.env.S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
 }
 
-function formatSong(song) {
+async function imageObjectExists(key) {
+  if (!key || !process.env.S3_BUCKET_NAME) {
+    return false;
+  }
+
+  try {
+    await s3Client.send(
+      new HeadObjectCommand({
+        Bucket: process.env.S3_BUCKET_NAME,
+        Key: key,
+      }),
+    );
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function formatSong(song) {
+  const imageAvailable = await imageObjectExists(song.artist_image_key);
+
   return {
     title: song.title,
     album: song.album,
     artist: song.artist,
     year: song.year,
     artist_image_key: song.artist_image_key,
-    image_url: buildImageUrl(song.artist_image_key),
+    image_url: imageAvailable ? buildImageUrl(song.artist_image_key) : "",
+    image_available: imageAvailable,
   };
 }
 
@@ -51,81 +86,67 @@ async function queryMusic({ title, album, artist, year }) {
   const values = {};
   const filters = [];
 
-  let params = {
+  const params = {
     TableName: MUSIC_TABLE,
     ExpressionAttributeNames: names,
     ExpressionAttributeValues: values,
   };
 
-  if (titleKey && artistKey) {
-    params.IndexName = "TitleArtistIndex";
-    names["#title_key"] = "title_key";
-    names["#artist_key"] = "artist_key";
-    values[":title_key"] = titleKey;
-    values[":artist_key"] = artistKey;
-    params.KeyConditionExpression =
-      "#title_key = :title_key AND #artist_key = :artist_key";
-
-    addFilter(filters, names, values, "album_key", "album_key", album);
-    addFilter(filters, names, values, "year", "year", year);
-  } else if (titleKey && albumKey) {
-    params.IndexName = "TitleAlbumIndex";
-    names["#title_key"] = "title_key";
-    names["#album_key"] = "album_key";
-    values[":title_key"] = titleKey;
-    values[":album_key"] = albumKey;
-    params.KeyConditionExpression =
-      "#title_key = :title_key AND #album_key = :album_key";
-
-    addFilter(filters, names, values, "artist_key", "artist_key", artist);
-    addFilter(filters, names, values, "year", "year", year);
-  } else if (titleKey) {
+  if (titleKey) {
     names["#title_key"] = "title_key";
     values[":title_key"] = titleKey;
-    params.KeyConditionExpression = "#title_key = :title_key";
 
-    addFilter(filters, names, values, "album_key", "album_key", album);
-    addFilter(filters, names, values, "artist_key", "artist_key", artist);
-    addFilter(filters, names, values, "year", "year", year);
-  } else if (artistKey && albumKey) {
-    params.IndexName = "ArtistAlbumIndex";
-    names["#artist_key"] = "artist_key";
-    names["#album_key"] = "album_key";
-    values[":artist_key"] = artistKey;
-    values[":album_key"] = albumKey;
-    params.KeyConditionExpression =
-      "#artist_key = :artist_key AND #album_key = :album_key";
+    if (albumKey && !artistKey && !year) {
+      params.IndexName = "TitleAlbumIndex";
 
-    addFilter(filters, names, values, "year", "year", year);
-  } else if (artistKey && year) {
-    params.IndexName = "ArtistYearIndex";
-    names["#artist_key"] = "artist_key";
-    names["#year"] = "year";
-    values[":artist_key"] = artistKey;
-    values[":year"] = Number(year);
-    params.KeyConditionExpression =
-      "#artist_key = :artist_key AND #year = :year";
+      names["#album_key"] = "album_key";
+      values[":album_key"] = albumKey;
 
-    addFilter(filters, names, values, "album_key", "album_key", album);
+      params.KeyConditionExpression =
+        "#title_key = :title_key AND begins_with(#album_key, :album_key)";
+    } else if (year) {
+      names["#year"] = "year";
+      values[":year"] = Number(year);
+
+      params.KeyConditionExpression =
+        "#title_key = :title_key AND #year >= :year";
+
+      addFilter(filters, names, values, "album_key", "album_key", album);
+      addFilter(filters, names, values, "artist_key", "artist_key", artist);
+    } else {
+      params.KeyConditionExpression = "#title_key = :title_key";
+
+      addFilter(filters, names, values, "album_key", "album_key", album);
+      addFilter(filters, names, values, "artist_key", "artist_key", artist);
+    }
   } else if (artistKey) {
-    params.IndexName = "ArtistYearIndex";
+    params.IndexName = "ArtistIndex";
+
     names["#artist_key"] = "artist_key";
     values[":artist_key"] = artistKey;
+
     params.KeyConditionExpression = "#artist_key = :artist_key";
 
     addFilter(filters, names, values, "album_key", "album_key", album);
+    addFilter(filters, names, values, "year", "year", year);
+  } else if (albumKey) {
+    params.IndexName = "AlbumIndex";
+
+    names["#album_key"] = "album_key";
+    values[":album_key"] = albumKey;
+
+    params.KeyConditionExpression = "#album_key = :album_key";
+
+    addFilter(filters, names, values, "year", "year", year);
   } else if (year) {
-    params.IndexName = "YearArtistIndex";
+    params.IndexName = "YearIndex";
+
     names["#year"] = "year";
     values[":year"] = Number(year);
-    params.KeyConditionExpression = "#year = :year";
 
-    addFilter(filters, names, values, "artist_key", "artist_key", artist);
-    addFilter(filters, names, values, "album_key", "album_key", album);
+    params.KeyConditionExpression = "#year = :year";
   } else {
-    throw new Error(
-      "This search needs an index with album as partition key. Add AlbumYearIndex or AlbumTitleIndex.",
-    );
+    throw new Error("At least one field must be completed");
   }
 
   if (filters.length > 0) {
@@ -133,7 +154,8 @@ async function queryMusic({ title, album, artist, year }) {
   }
 
   const result = await docClient.send(new QueryCommand(params));
-  return (result.Items || []).map(formatSong);
+
+  return Promise.all((result.Items || []).map(formatSong));
 }
 
 router.get("/subscriptions", async (req, res) => {
@@ -153,14 +175,9 @@ router.get("/subscriptions", async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    const subscriptions = (user.subscriptions || []).map((song) => ({
-      title: song.title,
-      album: song.album,
-      artist: song.artist,
-      year: Number(song.year),
-      artist_image_key: song.artist_image_key,
-      image_url: buildImageUrl(song.artist_image_key),
-    }));
+    const subscriptions = await Promise.all(
+      (user.subscriptions || []).map(formatSong),
+    );
 
     return res.json({ subscriptions });
   } catch (error) {
@@ -223,12 +240,11 @@ router.post("/subscribe", async (req, res) => {
       }),
     );
 
+    const formattedSong = await formatSong(subscriptionItem);
+
     return res.json({
       message: "Subscribed successfully",
-      song: {
-        ...subscriptionItem,
-        image_url: buildImageUrl(subscriptionItem.artist_image_key),
-      },
+      song: formattedSong,
     });
   } catch (error) {
     console.error("Subscribe error:", error);
