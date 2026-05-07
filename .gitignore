@@ -3,4 +3,8 @@ node_modules/
 .env
 .env.local
 dist/
+<<<<<<< HEAD
 build/
+=======
+build/
+>>>>>>> 040ce7a1f2965dd4702bfb89da614e60ed15fe14
