@@ -118,6 +118,7 @@ async function createMusicTable() {
         KeySchema: [
           { AttributeName: "title_key", KeyType: "HASH" },
           { AttributeName: "year", KeyType: "RANGE" },
+          {AttributeName: "album_key", KeyType: "RANGE" },
         ],
 
         LocalSecondaryIndexes: [
@@ -134,7 +135,11 @@ async function createMusicTable() {
         GlobalSecondaryIndexes: [
           {
             IndexName: "ArtistIndex",
-            KeySchema: [{ AttributeName: "artist_key", KeyType: "HASH" }],
+            KeySchema: [{ AttributeName: "artist_key", KeyType: "HASH"},
+                        {AttributeName: "title_key", KeyType: "RANGE" },
+                        {AttributeName: "year", KeyType: "RANGE" },
+                        {AttributeName: "album_key", KeyType: "RANGE" }
+            ],
             Projection: { ProjectionType: "ALL" },
           },
           {

@@ -1,5 +1,6 @@
-import boto3
+
 from boto3.dynamodb.conditions import Key, Attr
+
 
 def login_query(username, password, user_table):
     if username.count('@') == 1:
@@ -7,24 +8,47 @@ def login_query(username, password, user_table):
     else:
         response = user_table.query(IndexName='username-index', KeyConditionExpression=Key('user_name').eq(username))
     if response['Items'] and response['Items'][0]['password'] == password:
-        return True
+        return True, response['Items'][0]['email'], response['Items'][0]['user_name']
     elif (response['Count'] == 0):
         return 'Username not found'
     else:
         return 'Incorrect Password'
 
-def search_query(category, search_term, song_table):
+def search_query(title, album, artist, year, song_table):
     response = {}
-    print(category)
-    if category == 'artist':
-        response = song_table.query(KeyConditionExpression=Key('artist').eq(search_term))
-    elif category == 'title':
-        response = song_table.query(IndexName='title-artist-index', KeyConditionExpression=Key('title').eq(search_term))
-    print(response)
+    title = title.strip().lower() if title else None
+    album = album.strip().lower() if album else None
+    artist = artist.strip().lower() if artist else None
+    year = int(year) if year else None
+
+    if title:
+        if album:
+            response = song_table.query(IndexName='ArtistIndex', KeyConditionExpression=Key('title').eq(title) & Key('album').begins_with(album))
+        elif year:
+            response = song_table.query(KeyConditionExpression=Key('title').eq(title) & Key('year').gte(year))
+        elif artist:
+            response = song_table.query(IndexName='ArtistIndex', KeyConditionExpression=Key('title').eq(title) & Key('artist').begins_with(artist))
+        else:
+            response = song_table.query(KeyConditionExpression=Key('title').eq(title))
+    elif artist:
+        if year:
+            response = song_table.query(IndexName='ArtistIndex', KeyConditionExpression=Key('artist').eq(artist) & Key('year').gte(year))
+        elif album:
+            response = song_table.query(IndexName='ArtistIndex', KeyConditionExpression=Key('artist').eq(artist) & Key('album').begins_with(album))
+        else:
+            response = song_table.query(IndexName='ArtistIndex', KeyConditionExpression=Key('artist').eq(artist))
+    elif year:
+        response = song_table.query(KeyConditionExpression=Key('year').gte(year))
+    elif album:
+        response = song_table.query(KeyConditionExpression=Key('album').begins_with(album))
+    else:
+        return 'Please provide at least one search parameter'
+
     if response != {}:
         return response['Items']
     else:
         return False
+
 
 def update_user(username, password, category, new_data, user_table):
     response = {}
@@ -74,6 +98,14 @@ def add_user(username, email, password, user_table):
         return 'Email already exists'
     user_table.put_item(Item={'user_name': username, 'email': email, 'password': password})
     return True
+
+def user_subscriptions(email, user_table):
+    response = user_table.query(KeyConditionExpression=Key('email').eq(email))
+    user = response[0]['Items'][0] if response['Count'] > 0 else None
+    if user:
+        return user['subscriptions']
+    else:
+        return 'Username not found'
 
 # dynamodb = boto3.resource('dynamodb', endpoint_url='http://localhost:8000', region_name='us-east-1')
 # user_table = dynamodb.Table('login')
