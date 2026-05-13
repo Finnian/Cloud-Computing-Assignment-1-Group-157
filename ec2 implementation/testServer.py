@@ -2,16 +2,26 @@ from queries import *
 import jwt
 import datetime
 from flask import Flask, request, jsonify
-from flask_cors import CORS
 import boto3
+from dotenv import load_dotenv
+import os
 
 
 app = Flask(__name__)
-CORS(app)
 
-SECRET_KEY = "zz485BbkeEhfY9RUiTOaJemCdEGdnPKuxGaIYnkaCs9"
+SECRET_KEY = "DGJRefDPAasuKPrIewf42lh8tTB+bH8f/31KaFYG"
+load_dotenv()
+aws_access_key_id = os.getenv('AWS_ACCESS_KEY_ID')
+aws_secret_access_key = os.getenv('AWS_SECRET_ACCESS_KEY')
+aws_session_token = os.getenv('AWS_SESSION_TOKEN')
+s3_bucket_name = os.getenv('S3_BUCKET_NAME')
 
-dynamodb = boto3.resource('dynamodb', region_name='us-east-1')
+dynamodb = boto3.resource('dynamodb', 
+    region_name=os.getenv('AWS_Region'),
+    aws_access_key_id=aws_access_key_id,
+    aws_secret_access_key=aws_secret_access_key,
+    aws_session_token=aws_session_token
+)
 user_table = dynamodb.Table('login')
 song_table = dynamodb.Table('music')
 
@@ -19,7 +29,7 @@ def make_token(email, user_name):
     payload = {
         'email': email,
         'user_name': user_name,
-        'exp': datetime.datetime.utcnow() + datetime.timedelta(hours=24)
+        'exp': datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=24)
     }
     return jwt.encode(payload, SECRET_KEY, algorithm='HS256')
 
@@ -69,14 +79,20 @@ def search():
     if not results:
         return jsonify({'songs': []})
     # Resolve S3 image URLs if present
-    s3_client = boto3.client('s3', region_name='us-east-1')
+    s3_client = boto3.client('s3', 
+        region_name=os.getenv('AWS_Region'),
+        aws_access_key_id=aws_access_key_id,
+        aws_secret_access_key=aws_secret_access_key,
+        aws_session_token=aws_session_token,
+        s3_bucket_name=s3_bucket_name
+    )
     for song in results:
         key = song.get('artist_image_key')
         if key:
             try:
                 song['image_url'] = s3_client.generate_presigned_url(
                     'get_object',
-                    Params={'Bucket': 'your-bucket-name', 'Key': key},
+                    Params={'Bucket': s3_bucket_name, 'Key': key},
                     ExpiresIn=3600
                 )
             except Exception:
