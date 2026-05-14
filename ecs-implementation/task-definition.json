@@ -1,0 +1,46 @@
+{
+  "family": "cloud-computing",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "arn:aws:iam::916773822142:role/LabRole",
+  "taskRoleArn": "arn:aws:iam::916773822142:role/LabRole",
+  "containerDefinitions": [
+    {
+      "name": "backend",
+      "image": "916773822142.dkr.ecr.us-east-1.amazonaws.com/cloud-computing/backend:latest",
+      "portMappings": [{ "containerPort": 5000 }],
+      "environment": [
+        { "name": "S3_BUCKET_NAME", "value": "ass-2-images" },
+        { "name": "AWS_DEFAULT_REGION", "value": "us-east-1" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/cloud-computing",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "backend"
+        }
+      }
+    },
+    {
+      "name": "frontend",
+      "image": "916773822142.dkr.ecr.us-east-1.amazonaws.com/cloud-computing/frontend:latest",
+      "portMappings": [{ "containerPort": 3000 }],
+      "environment": [
+        { "name": "FLASK_URL", "value": "http://localhost:5000" },
+        { "name": "NODE_ENV", "value": "production" }
+      ],
+      "dependsOn": [{ "containerName": "backend", "condition": "START" }],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/cloud-computing",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "frontend"
+        }
+      }
+    }
+  ]
+}

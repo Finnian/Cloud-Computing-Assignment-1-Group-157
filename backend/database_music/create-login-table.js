@@ -70,24 +70,16 @@ async function waitForLoginTableActive() {
 // 🔹 Insert Users
 async function insertUsers() {
   const users = [
-    {
-      email: "kiran@gmail.com",
-      user_name: "Venkat",
-      password: "pass1",
-      subscriptions: [],
-    },
-    {
-      email: "winnie@gmail.com",
-      user_name: "Lewis",
-      password: "pass2",
-      subscriptions: [],
-    },
-    {
-      email: "finnian@gmail.com",
-      user_name: "Finnian O'Connor",
-      password: "pass3",
-      subscriptions: [],
-    },
+    { email: "s3123450@student.rmit.edu.au", user_name: "WinnieLewis0", password: "012345", subscriptions: [] },
+    { email: "s3123451@student.rmit.edu.au", user_name: "WinnieLewis1", password: "123456", subscriptions: [] },
+    { email: "s3123452@student.rmit.edu.au", user_name: "WinnieLewis2", password: "234567", subscriptions: [] },
+    { email: "s3123453@student.rmit.edu.au", user_name: "WinnieLewis3", password: "345678", subscriptions: [] },
+    { email: "s3123454@student.rmit.edu.au", user_name: "WinnieLewis4", password: "456789", subscriptions: [] },
+    { email: "s3123455@student.rmit.edu.au", user_name: "WinnieLewis5", password: "567890", subscriptions: [] },
+    { email: "s3123456@student.rmit.edu.au", user_name: "WinnieLewis6", password: "678901", subscriptions: [] },
+    { email: "s3123457@student.rmit.edu.au", user_name: "WinnieLewis7", password: "789012", subscriptions: [] },
+    { email: "s3123458@student.rmit.edu.au", user_name: "WinnieLewis8", password: "890123", subscriptions: [] },
+    { email: "s3123459@student.rmit.edu.au", user_name: "WinnieLewis9", password: "901234", subscriptions: [] },
   ];
 
   for (const user of users) {

@@ -95,10 +95,7 @@ def search():
 
 @app.route('/api/music/subscriptions', methods=['GET'])
 def get_subscriptions():
-    print("Received request for subscriptions")
-    print(f"Request JSON: {request}")
-    email = request.json.get('email', '')
-    print(f"Received request for subscriptions with email: {email}")
+    email = request.args.get('email', '')
     if not email:
         return jsonify({'message': 'Email required'}), 400
 

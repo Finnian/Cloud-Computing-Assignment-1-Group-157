@@ -144,11 +144,9 @@ def user_subscriptions(email, user_table):
     try:
         response = user_table.query(KeyConditionExpression=Key('email').eq(email))
     except Exception as e:
-        print(f"Error occurred while querying user subscriptions: {e}")
         return 'Error occurred while querying subscriptions'
     user = response['Items'][0] if response['Count'] > 0 else None
     if user:
-        print(f"Returning subscriptions for email '{email}': {user['subscriptions']}")
         return user['subscriptions']
     else:
         return 'Username not found'
