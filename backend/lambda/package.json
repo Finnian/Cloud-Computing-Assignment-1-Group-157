@@ -1,0 +1,11 @@
+{
+  "name": "music-app-lambda",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.0.0",
+    "@aws-sdk/client-s3": "^3.0.0",
+    "@aws-sdk/s3-request-presigner": "^3.0.0",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
