@@ -10,20 +10,15 @@ import os
 app = Flask(__name__)
 
 SECRET_KEY = "DGJRefDPAasuKPrIewf42lh8tTB+bH8f/31KaFYG"
-load_dotenv()
-aws_access_key_id = os.getenv('AWS_ACCESS_KEY_ID')
-aws_secret_access_key = os.getenv('AWS_SECRET_ACCESS_KEY')
-aws_session_token = os.getenv('AWS_SESSION_TOKEN')
-s3_bucket_name = os.getenv('S3_BUCKET_NAME')
+s3_bucket_name = 'ass-2-images'
 
 dynamodb = boto3.resource('dynamodb', 
-    region_name=os.getenv('AWS_Region'),
-    aws_access_key_id=aws_access_key_id,
-    aws_secret_access_key=aws_secret_access_key,
-    aws_session_token=aws_session_token
+    region_name='us-east-1',
 )
 user_table = dynamodb.Table('login')
 song_table = dynamodb.Table('music')
+print(user_table.table_status)
+print(song_table.table_status)
 
 def make_token(email, user_name):
     payload = {
@@ -36,55 +31,52 @@ def make_token(email, user_name):
 @app.route('/api/auth/login', methods=['POST'])
 def login():
     data = request.json
-    username = data.get('email', '')
+    email = data.get('email', '')
     password = data.get('password', '')
 
-    result = login_query(username, password, user_table)
+    try:
+        result = login_query(email, password, user_table)
+    except Exception as e:
+        return jsonify({'message': 'An error occurred while logging in'}), 500
 
-    if result is True:
+    if result[0] is True:
         token = make_token(result[1], result[2])
         return jsonify({'token': token, 'user_name': result[2], 'email': result[1]})
 
-    return jsonify({'message': result}), 401
+    return jsonify({'message': result[1]}), 500
 
 @app.route('/api/auth/register', methods=['POST'])
 def register():
     data = request.json
+    print(data)
     username = data.get('user_name', '')
     email = data.get('email', '')
     password = data.get('password', '')
 
-    result = add_user(username, email, password, user_table)
+    try:
+        result = add_user(username, email, password, user_table)
+    except Exception as e:
+        return jsonify({'message': 'An error occurred while registering'}), 500
 
     if result is True:
         return jsonify({'message': 'Registered successfully'}), 201
 
-    return jsonify({'message': result}), 409
+    return jsonify({'message': result}), 500
 
 @app.route('/api/music/search', methods=['POST'])
 def search():
     data = request.json
-    title = data.get('title', '')
-    artist = data.get('artist', '')
-
-    # your search_query only supports one category at a time
-    # prioritise title, then artist
-    if title:
-        results = search_query('title', title, song_table)
-    elif artist:
-        results = search_query('artist', artist, song_table)
-    else:
-        return jsonify({'message': 'Provide at least a title or artist'}), 400
+    
+    try:
+        results = search_query(data, song_table)
+    except Exception as e:
+        return jsonify({'message': 'An error occurred while searching'}), 500
 
     if not results:
         return jsonify({'songs': []})
     # Resolve S3 image URLs if present
     s3_client = boto3.client('s3', 
-        region_name=os.getenv('AWS_Region'),
-        aws_access_key_id=aws_access_key_id,
-        aws_secret_access_key=aws_secret_access_key,
-        aws_session_token=aws_session_token,
-        s3_bucket_name=s3_bucket_name
+        region_name='us-east-1',
     )
     for song in results:
         key = song.get('artist_image_key')
@@ -95,14 +87,18 @@ def search():
                     Params={'Bucket': s3_bucket_name, 'Key': key},
                     ExpiresIn=3600
                 )
-            except Exception:
+            except Exception as e:
                 song['image_url'] = None
+                print(f"Error generating presigned URL for key '{key}': {e}")
 
     return jsonify({'songs': results})
 
 @app.route('/api/music/subscriptions', methods=['GET'])
 def get_subscriptions():
-    email = request.args.get('email', '')
+    print("Received request for subscriptions")
+    print(f"Request JSON: {request}")
+    email = request.json.get('email', '')
+    print(f"Received request for subscriptions with email: {email}")
     if not email:
         return jsonify({'message': 'Email required'}), 400
 
@@ -119,7 +115,7 @@ def get_subscriptions():
             try:
                 song['image_url'] = s3_client.generate_presigned_url(
                     'get_object',
-                    Params={'Bucket': 'your-bucket-name', 'Key': key},
+                    Params={'Bucket': s3_bucket_name, 'Key': key},
                     ExpiresIn=3600
                 )
             except Exception:
@@ -132,15 +128,22 @@ def subscribe():
     data = request.json
     email = data.get('email', '')
     song = data.get('song', {})
-
-    user_table.update_item(
-        Key={'email': email},
-        UpdateExpression='SET subscriptions = list_append(if_not_exists(subscriptions, :empty), :song)',
-        ExpressionAttributeValues={
-            ':song': [song],
-            ':empty': []
-        }
-    )
+    try:
+        subscriptions = user_table.query(KeyConditionExpression=Key('email').eq(email)).get('Items', [])[0].get('subscriptions', [])
+        if song not in subscriptions:
+            subscriptions.append(song)
+        else:
+            return jsonify({'message': 'Already subscribed'}), 400
+        user_table.update_item(
+            Key={'email': email},
+            UpdateExpression='SET subscriptions = :subs',
+            ExpressionAttributeValues={
+                ':subs': subscriptions
+            }
+        )
+    except Exception as e:
+        print(f"Error occurred while subscribing: {e}")
+        return jsonify({'message': 'An error occurred while subscribing'}), 500
     return jsonify({'message': 'Subscribed'})
 
 @app.route('/api/music/subscribe', methods=['DELETE'])
