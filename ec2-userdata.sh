@@ -14,6 +14,21 @@ echo "Updating system packages..."
 yum update -y
 yum install -y curl wget git nodejs npm
 
+# Setup apache2 to serve frontend on port 80
+echo "Installing Apache2..."
+sudo apt install apache2
+sudo a2enmod proxy proxy_http
+sudo nano /etc/apache2/frontend.conf
+<VirtualHost *:80>
+    ProxyPreserveHost On
+    ProxyPass / http://127.0.0.1:3000/
+    ProxyPassReverse / http://127.0.0.1:3000/
+</VirtualHost>
+
+sudo a2ensite frontend.conf
+sudo a2dissite 000-default.conf   # disable the default site
+sudo systemctl reload apache2
+
 # Create application directory
 APP_DIR="/home/ec2-user/app"
 mkdir -p $APP_DIR
@@ -24,7 +39,11 @@ echo "Application directory: $APP_DIR"
 # Clone the repository (adjust the repository URL as needed)
 echo "Cloning repository..."
 if [ ! -d ".git" ]; then
-    git clone https://github.com/Finnian/Cloud-Computing-Assignment-1-Group-157.git .
+    git clone --filter=blob:none --no-checkout https://github.com/Finnian/Cloud-Computing-Assignment-1-Group-157.git .
+    cd Cloud-Computing-Assignment-1-Group-157
+    git sparse-checkout init --cone
+    git sparse-checkout set ec2-implementation
+    git checkout main
 else
     git pull origin main
 fi
@@ -41,20 +60,19 @@ echo "=========================================="
 echo "Setting up Backend"
 echo "=========================================="
 
-cd $APP_DIR/backend
+cd $APP_DIR/ec2-implementation
 
 # Install backend dependencies
 echo "Installing backend dependencies..."
-npm install
+sudo apt install python3-boto3
+sudo apt install gunicorn3
+sudo apt install python3-flask
 
 # Setup environment variables for backend
 echo "Creating .env file for backend..."
 cat > .env << 'EOF'
 # AWS Configuration
 AWS_REGION=us-east-1
-
-# Server Configuration
-PORT=80
 
 # You may need to add additional environment variables here
 # such as JWT secrets, database credentials, etc.
@@ -95,7 +113,7 @@ pm2 delete all 2>/dev/null || true
 
 # Start backend service
 echo "Starting backend server..."
-pm2 start "$APP_DIR/backend/index.js" --name "backend" --log "$APP_DIR/logs/backend.log"
+pm2 start "gunicorn -w 4 -b 127.0.0.1:5000 testServer:app" --cwd "$APP_DIR/ec2\ implementation/frontend" --name "backend" --log "$APP_DIR/logs/backend.log"
 
 # Wait a moment for backend to start
 sleep 2

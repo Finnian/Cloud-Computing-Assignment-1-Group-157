@@ -3,8 +3,6 @@ import jwt
 import datetime
 from flask import Flask, request, jsonify
 import boto3
-from dotenv import load_dotenv
-import os
 
 
 app = Flask(__name__)
